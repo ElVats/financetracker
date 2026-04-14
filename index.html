@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Budget Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 520px;
+      margin: auto;
+      padding: 20px;
+      background: #f7f7f7;
+    }
+    h2, h3 {
+      text-align: center;
+    }
+    label {
+      font-weight: bold;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      margin-bottom: 12px;
+    }
+    button {
+      background: #0066cc;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    .card {
+      background: white;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      box-shadow: 0 0 6px rgba(0,0,0,0.1);
+    }
+    #status {
+      text-align: center;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>Budget Tracker</h2>
+<p style="text-align:center;">Role: <span id="role">Checking...</span></p>
+
+<!-- Add Expense -->
+<div class="card" id="entryCard">
+  <h3>Add Expense</h3>
+
+  <label>Category</label>
+  <input id="category" placeholder="e.g. Rent, Fuel" />
+
+  <label>Description</label>
+  <input id="description" placeholder="Optional" />
+
+  <label>Amount</label>
+  <input id="amount" type="number" step="0.01" />
+
+  <button id="saveBtn" onclick="submitExpense()">Save Expense</button>
+</div>
+
+<!-- Download -->
+<div class="card" id="downloadCard">
+  <h3>Download Monthly Report</h3>
+
+  <label>Select Month</label>
+  <input type="month" id="month" />
+
+  <button onclick="downloadCSV()">Download CSV</button>
+</div>
+
+<p id="status"></p>
+
+<script>
+  const API_URL = "YOUR_WEB_APP_URL";
+
+  let userRole = null;
+
+  /* ---------------------------
+     Check Role on Load
+  ---------------------------- */
+  window.onload = () => {
+    fetch(API_URL + "?action=role")
+      .then(r => r.json())
+      .then(data => {
+        userRole = data.role;
+        document.getElementById("role").innerText = userRole || "Unauthorized";
+
+        if (userRole === "Viewer") {
+          document.getElementById("saveBtn").disabled = true;
+        }
+
+        if (!["Admin", "Finance"].includes(userRole)) {
+          document.getElementById("entryCard").style.display = "none";
+        }
+
+        if (userRole === null) {
+          document.body.innerHTML = "<h3 style='color:red;text-align:center;'>Access Denied</h3>";
+        }
+      })
+      .catch(() => {
+        document.getElementById("role").innerText = "Error";
+      });
+  };
+
+  /* ---------------------------
+     Submit Expense
+  ---------------------------- */
+  function submitExpense() {
+    const data = {
+      category: document.getElementById("category").value,
+      description: document.getElementById("description").value,
+      amount: document.getElementById("amount").value
+    };
+
+    fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    })
+    .then(r => r.json())
+    .then(() => {
+      document.getElementById("status").innerText = "Saved ✅";
+      document.getElementById("category").value = "";
+      document.getElementById("description").value = "";
+      document.getElementById("amount").value = "";
+    })
+    .catch(() => {
+      document.getElementById("status").innerText = "Error ❌";
+    });
+  }
+
+  /* ---------------------------
+     Download Monthly CSV
+  ---------------------------- */
+  function downloadCSV() {
+    const month = document.getElementById("month").value;
+    if (!month) {
+      alert("Please select a month");
+      return;
+    }
+    window.open(API_URL + "?month=" + month, "_blank");
+  }
+</script>
+
+</body>
+</html>
